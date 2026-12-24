@@ -101,6 +101,9 @@ async function firstHebrewPostsFeed(
         .select(['uri', 'timestamp'])
         .where('language', 'in', LANGS_HEBREW)
         .where('post.replyTo', 'is', null)
+        .where('author', 'not in', (qb) =>
+          qb.selectFrom('filtered_users').select('did'),
+        )
         .orderBy('author')
         .orderBy('timestamp', 'asc'),
     )
