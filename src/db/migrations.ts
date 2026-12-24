@@ -295,6 +295,7 @@ const createSpamReviewsTable = {
       .addColumn('notifiedAt', 'timestamptz')
       .addColumn('decision', 'varchar')
       .addColumn('decidedAt', 'timestamptz')
+      .addColumn('isRandomNewAccount', 'boolean', (c) => c.notNull().defaultTo(false))
       .execute();
   },
 };

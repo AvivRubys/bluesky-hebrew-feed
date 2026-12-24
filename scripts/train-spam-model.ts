@@ -1,7 +1,14 @@
+import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
-import { FACT_NAMES, SpamWeights, toModelScale } from '../src/spam/model';
-import { hasAllFacts, readTrainingData } from './training-accounts';
+import { parseEnvironment } from '../src/config';
+import { createDb } from '../src/db';
+import {
+  FACT_NAMES,
+  hasAllFacts,
+  SpamWeights,
+  toModelScale,
+} from '../src/spam/model';
 
 type Example = {
   values: number[];
@@ -16,8 +23,8 @@ const TRAINING_ROUNDS = 300;
 const LEARNING_RATE = 0.1;
 const REGULARIZATION = 0.02;
 
-function run() {
-  const examples = readExamples();
+async function run() {
+  const examples = await readExamples();
   reportCatchRate(examples);
 
   const weights = train(examples);
@@ -31,13 +38,21 @@ function run() {
   );
 }
 
-function readExamples(): Example[] {
-  return readTrainingData()
-    .filter((account) => account.label !== 'unclear')
-    .filter(hasAllFacts)
-    .map(({ facts, label, isRandomNewAccount }) => ({
+async function readExamples(): Promise<Example[]> {
+  const db = createDb(parseEnvironment());
+  const reviews = await db
+    .selectFrom('spam_reviews')
+    .select(['facts', 'decision', 'isRandomNewAccount'])
+    .where('decision', 'is not', null)
+    .orderBy('did')
+    .execute();
+  await db.destroy();
+
+  return reviews
+    .filter(({ facts }) => hasAllFacts(facts))
+    .map(({ facts, decision, isRandomNewAccount }) => ({
       values: FACT_NAMES.map((name) => toModelScale(name, facts[name])),
-      isSpam: label === 'spam',
+      isSpam: decision === 'spam',
       isRandomNewAccount,
     }));
 }

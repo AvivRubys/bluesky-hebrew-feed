@@ -29,50 +29,34 @@ The bot sends DMs from the `BLUESKY_CLIENT_LOGIN_IDENTIFIER` account to the `FEE
 | Big official news outlets, such as Kan | normal |
 | People promoting their own work, such as artists and writers | normal |
 | Hobby bots | normal |
-| Small independent news outlets, and anything else that could go either way | unclear |
+| Small independent news outlets, and anything else that could go either way | no decision |
 
 ## Retraining
 
-| File | What it is |
-| --- | --- |
-| `scripts/spam-training-data.json` | One line per account: its DID, its label, and its six facts. Not in the repository, because it labels real accounts |
-| `scripts/fetch-spam-training-data.ts` | Adds your decisions from the database in `.env`, and fills in missing facts from Bluesky |
-| `scripts/train-spam-model.ts` | Reports how well the model does, then writes `weights.ts` |
-
-Put your private copy of `spam-training-data.json` in `scripts/`, then run:
+The training data is the `spam_reviews` table: every account with a decision, and its six facts. The commands use the database in `.env`. It has to be the server's own, because facts come from each account's first Hebrew posts in the `post` table.
 
 ```sh
-npm run fetchSpamTrainingData
 npm run trainSpamModel
 ```
 
-`trainSpamModel` prints how much spam is caught among accounts the model wasn't trained on:
+It prints how much spam is caught among accounts the model wasn't trained on, then writes `weights.ts`:
 
 ```
 reviewing 10% of new accounts: 130 of 146
-reviewing 15% of new accounts: 140 of 146
-reviewing 20% of new accounts: 142 of 146
-reviewing 25% of new accounts: 143 of 146
+reviewing 15% of new accounts: 142 of 146
+reviewing 20% of new accounts: 143 of 146
+reviewing 25% of new accounts: 144 of 146
 ```
 
-Compare it with the previous run before committing the new `weights.ts`, the only file that changes in the repository. A change of one or two accounts is noise.
+Compare it with the previous run before committing the new `weights.ts`. A change of one or two accounts is noise.
 
-### Adding an account by hand
-
-Add a line without facts to `spam-training-data.json`, then run both commands:
-
-```json
-{"did":"did:plc:...","label":"spam","isRandomNewAccount":false}
-```
-
-- `label` is `spam`, `normal`, or `unclear`. Unclear accounts are kept but not trained on.
-- `isRandomNewAccount` is `true` only for accounts picked at random from new Hebrew posters. They set the cut-off, so adding hand-picked accounts there would skew it.
+`isRandomNewAccount` marks accounts that were picked at random from new Hebrew posters. They set the cut-off, so don't set it on hand-picked accounts.
 
 ### Trying a new fact
 
 1. Add it to `AccountFacts`, `FACT_NAMES`, `extractAccountFacts` and `describeFact` in `model.ts`.
-2. Run `fetchSpamTrainingData`. Every account is now missing a fact, so all of them are fetched again, which takes about three minutes. Accounts that no longer exist are skipped in training.
-3. Run `trainSpamModel` and keep the fact only if clearly more spam is caught.
+2. Run `npm run fetchMissingSpamFacts`. Every account is now missing a fact, so all of them are fetched again, which takes about a minute. Accounts that no longer exist are skipped in training.
+3. Run `npm run trainSpamModel` and keep the fact only if clearly more spam is caught.
 
 ### Changing how much you review
 
@@ -80,12 +64,19 @@ Add a line without facts to `spam-training-data.json`, then run both commands:
 
 ### Looking for missed spam
 
-The review page only shows flagged accounts, so check a few unflagged ones now and then, and add any spam by hand:
+The bot only sends flagged accounts, so check a few unflagged ones now and then. Each has a review page too. Use your own `FEEDGEN_HOSTNAME`:
 
 ```sql
-SELECT 'https://bsky.app/profile/' || did, score
-FROM spam_reviews WHERE "notifiedAt" IS NULL
+SELECT 'https://FEEDGEN_HOSTNAME/spam-review/' || token, score
+FROM spam_reviews WHERE "notifiedAt" IS NULL AND decision IS NULL
 ORDER BY random() LIMIT 30;
+```
+
+To add an account the bot never checked, insert it and run `npm run fetchMissingSpamFacts`:
+
+```sql
+INSERT INTO spam_reviews (did, token, "checkedPostCount", score, facts, decision, "decidedAt")
+VALUES ('did:plc:...', gen_random_uuid(), 0, 0, '{}', 'spam', now());
 ```
 
 ## Where the training data came from

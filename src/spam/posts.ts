@@ -1,9 +1,12 @@
 import { AppContext } from '../context';
 import { LANGS_HEBREW } from '../util/hebrew';
 
-export const POSTS_PER_ACCOUNT = 10;
+const POSTS_PER_ACCOUNT = 10;
 
-export async function fetchFirstHebrewPosts(ctx: AppContext, author: string) {
+export async function fetchFirstHebrewPosts(
+  ctx: Pick<AppContext, 'db' | 'bsky'>,
+  author: string,
+) {
   const rows = await ctx.db
     .selectFrom('post')
     .select('uri')

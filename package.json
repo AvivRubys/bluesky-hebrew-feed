@@ -10,8 +10,8 @@
     "publishFeed": "ts-node scripts/publish-feed-gen.ts",
     "dev": "ts-node src/index.ts",
     "start": "node dist/index.js",
-    "fetchSpamTrainingData": "ts-node scripts/fetch-spam-training-data.ts",
-    "trainSpamModel": "ts-node scripts/train-spam-model.ts",
+    "fetchMissingSpamFacts": "ts-node --transpile-only scripts/fetch-missing-spam-facts.ts",
+    "trainSpamModel": "ts-node --transpile-only scripts/train-spam-model.ts",
     "build": "ts-node scripts/prepare-dist-folder.ts && tsc"
   },
   "dependencies": {

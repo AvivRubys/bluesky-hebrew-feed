@@ -15,4 +15,3 @@ logs
 *.log
 coverage
 .vscode
-scripts/spam-training-data.json

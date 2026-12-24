@@ -33,6 +33,13 @@ export const FACT_NAMES: FactName[] = [
 
 const MAX_REASONS = 3;
 
+// False for accounts checked before a new fact was added
+export function hasAllFacts(
+  facts: Partial<AccountFacts>,
+): facts is AccountFacts {
+  return FACT_NAMES.every((name) => facts[name] !== undefined);
+}
+
 export function extractAccountFacts(
   profile: AppBskyActorDefs.ProfileViewDetailed,
   posts: AppBskyFeedDefs.PostView[],

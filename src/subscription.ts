@@ -47,7 +47,7 @@ export class FirehoseSubscription extends FirehoseSubscriptionBase {
   }
 }
 
-export function removeFacets(record: PostRecord) {
+function removeFacets(record: PostRecord) {
   const richText = new RichText({
     text: record.text,
     facets: record.facets as Facet[],
