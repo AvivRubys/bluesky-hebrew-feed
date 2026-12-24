@@ -60,6 +60,7 @@ async function findAccountsToCheck(ctx: AppContext) {
       eb.selectFrom('filtered_users').select('did'),
     )
     .where('spam_reviews.notifiedAt', 'is', null)
+    .where('spam_reviews.decision', 'is', null)
     .groupBy(['post.author', 'spam_reviews.checkedPostCount'])
     .having((eb) =>
       eb.or([
