@@ -130,3 +130,6 @@ dist
 .yarn/build-state.yml
 .yarn/install-state.gz
 .pnp.*
+
+# Labels real accounts as spam or not, so it must stay private
+scripts/spam-training-data.json
