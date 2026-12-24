@@ -42,10 +42,10 @@ npm run trainSpamModel
 It prints how much spam is caught among accounts the model wasn't trained on, then writes `weights.ts`:
 
 ```
-reviewing 10% of new accounts: 130 of 146
-reviewing 15% of new accounts: 142 of 146
-reviewing 20% of new accounts: 143 of 146
-reviewing 25% of new accounts: 144 of 146
+reviewing 10% of new accounts: 129 of 139
+reviewing 15% of new accounts: 135 of 139
+reviewing 20% of new accounts: 136 of 139
+reviewing 25% of new accounts: 137 of 139
 ```
 
 Compare it with the previous run before committing the new `weights.ts`. A change of one or two accounts is noise.
@@ -60,7 +60,7 @@ Compare it with the previous run before committing the new `weights.ts`. A chang
 
 ### Changing how much you review
 
-`SHARE_OF_NEW_ACCOUNTS_TO_REVIEW` in `train-spam-model.ts` sets the cut-off. It is 0.2, so about one in five new accounts is sent for review. Lower means fewer DMs and more missed spam.
+`SHARE_OF_NEW_ACCOUNTS_TO_REVIEW` in `train-spam-model.ts` sets the cut-off. It is 0.2, but about one in four new accounts is sent for review, because each is checked up to three times. Lower means fewer DMs and more missed spam.
 
 ### Looking for missed spam
 
@@ -83,6 +83,6 @@ VALUES ('did:plc:...', gen_random_uuid(), 0, 0, '{}', 'spam', now());
 
 Collected in December 2026 and labelled by reading each account's bio and posts:
 
-- Spam: 59 accounts from the manual filter list, and 87 found among the accounts below.
+- Spam: 59 accounts from the manual filter list, and 85 found among the accounts below.
 - Normal: authors in the Hebrew feeds, and random accounts that the greeter bot had welcomed.
 - 1,472 of the random accounts were all read one by one. They are the ones marked `isRandomNewAccount`.

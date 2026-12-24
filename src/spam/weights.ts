@@ -2,38 +2,38 @@
 import type { SpamWeights } from './model';
 
 export const SPAM_WEIGHTS: SpamWeights = {
-  "startingScore": -2.2362,
-  "suspiciousAbove": -1.1387,
+  "startingScore": -2.3492,
+  "suspiciousAbove": -1.2382,
   "facts": {
     "hashtagsPerPost": {
-      "weight": 0.2651,
-      "average": 0.1357,
-      "spread": 0.6494
+      "weight": 0.3089,
+      "average": 0.1325,
+      "spread": 0.6408
     },
     "averagePostLength": {
-      "weight": 0.8901,
-      "average": 4.2141,
-      "spread": 0.8181
+      "weight": 0.9024,
+      "average": 4.1848,
+      "spread": 0.7967
     },
     "sameSiteLinkShare": {
-      "weight": 0.5305,
-      "average": 0.0481,
-      "spread": 0.1874
+      "weight": 0.569,
+      "average": 0.0462,
+      "spread": 0.184
     },
     "attachmentShare": {
-      "weight": 0.8953,
-      "average": 0.2959,
-      "spread": 0.366
+      "weight": 0.8214,
+      "average": 0.2825,
+      "spread": 0.3562
     },
     "adSymbolsPerPost": {
-      "weight": 0.3671,
-      "average": 0.0234,
-      "spread": 0.167
+      "weight": 0.3447,
+      "average": 0.0202,
+      "spread": 0.1561
     },
     "followsCount": {
-      "weight": -0.8952,
-      "average": 3.7408,
-      "spread": 1.7525
+      "weight": -0.9647,
+      "average": 3.7785,
+      "spread": 1.7346
     }
   }
 };
