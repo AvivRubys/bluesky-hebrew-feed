@@ -7,6 +7,7 @@ import { Config } from './config';
 import { createApi } from './api';
 import { runNotifyBot } from './notify-bot';
 import { filteredUsersUpdater } from './filtered-users';
+import { runSpamDetector } from './spam/detector';
 import { startHealthWatchdog } from './health-watchdog';
 import logger from './logger';
 
@@ -36,7 +37,11 @@ export async function runFeedGenerator(cfg: Config): Promise<void> {
   void firehose.run(cfg.SUBSCRIPTION_RECONNECT_DELAY);
   const server = app.listen(cfg.PORT, cfg.HOST);
 
-  if (ctx.cfg.BOT_ENABLED || ctx.cfg.FILTERED_USERS_UPDATER) {
+  if (
+    ctx.cfg.BOT_ENABLED ||
+    ctx.cfg.FILTERED_USERS_UPDATER ||
+    ctx.cfg.SPAM_DETECTOR_ENABLED
+  ) {
     await ctx.bsky.login({
       identifier: cfg.BLUESKY_CLIENT_LOGIN_IDENTIFIER,
       password: cfg.BLUESKY_CLIENT_LOGIN_PASSWORD,
@@ -48,6 +53,10 @@ export async function runFeedGenerator(cfg: Config): Promise<void> {
 
     if (ctx.cfg.FILTERED_USERS_UPDATER) {
       void filteredUsersUpdater(bsky, db);
+    }
+
+    if (ctx.cfg.SPAM_DETECTOR_ENABLED) {
+      void runSpamDetector(ctx);
     }
   }
 

@@ -24,6 +24,7 @@ export const migrationProvider: MigrationProvider = {
       '019': removeReplyRoot,
       '020': optimizeLanguageFeedIndex,
       '021': addCoveringUriToFeedIndex,
+      '022': createSpamReviewsTable,
     };
   },
 };
@@ -279,5 +280,22 @@ const addCoveringUriToFeedIndex = {
       ON post (language, "replyTo", timestamp DESC)
       INCLUDE (uri)
     `.execute(db);
+  },
+};
+
+const createSpamReviewsTable = {
+  async up(db: Kysely<unknown>) {
+    await db.schema
+      .createTable('spam_reviews')
+      .addColumn('did', 'varchar', (c) => c.primaryKey())
+      .addColumn('token', 'varchar', (c) => c.notNull().unique())
+      .addColumn('checkedPostCount', 'integer', (c) => c.notNull())
+      .addColumn('score', 'double precision', (c) => c.notNull())
+      .addColumn('facts', 'jsonb', (c) => c.notNull())
+      .addColumn('notifiedAt', 'timestamptz')
+      .addColumn('decision', 'varchar')
+      .addColumn('decidedAt', 'timestamptz')
+      .addColumn('isRandomNewAccount', 'boolean', (c) => c.notNull().defaultTo(false))
+      .execute();
   },
 };

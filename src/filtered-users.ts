@@ -2,6 +2,7 @@ import AtpAgent from '@atproto/api';
 import logger from './logger';
 import { Database } from './db';
 import { interval } from 'ix/asynciterable';
+import { startWith } from 'ix/asynciterable/operators';
 import { minutesToMilliseconds } from 'date-fns';
 
 const FILTERED_USERS_BY_REQUEST_POST =
@@ -16,8 +17,7 @@ const UPDATE_INTERVAL_MINUTES = minutesToMilliseconds(10);
 export async function filteredUsersUpdater(bsky: AtpAgent, db: Database) {
   logger.info('Starting filtered users updater');
 
-  await updateFilteredUsers(bsky, db);
-  for await (const _ of interval(UPDATE_INTERVAL_MINUTES)) {
+  for await (const _ of interval(UPDATE_INTERVAL_MINUTES).pipe(startWith(0))) {
     try {
       await updateFilteredUsers(bsky, db);
     } catch (err: unknown) {
@@ -28,6 +28,9 @@ export async function filteredUsersUpdater(bsky: AtpAgent, db: Database) {
 
 async function updateFilteredUsers(bsky: AtpAgent, db: Database) {
   logger.info('Updating filtered users');
+
+  // First, so that review decisions apply even when Bluesky can't be reached
+  await filterUsersReviewedAsSpam(db);
 
   const users: string[] = [];
 
@@ -44,6 +47,10 @@ async function updateFilteredUsers(bsky: AtpAgent, db: Database) {
       logger.error({ err, filterList }, 'Failed fetching filtered users from list');
     }
   }
+
+  const reviewedAsSpam = await findUsersReviewedAsSpam(db);
+  logger.info({ users: reviewedAsSpam }, 'Found users reviewed as spam');
+  users.push(...reviewedAsSpam);
 
   const uniqueUsers = [...new Set(users)];
 
@@ -76,6 +83,26 @@ async function fetchSelfFilteredUsers(bsky: AtpAgent): Promise<string[]> {
   } while (cursor !== undefined);
 
   return users;
+}
+
+async function filterUsersReviewedAsSpam(db: Database) {
+  await db
+    .insertInto('filtered_users')
+    .columns(['did'])
+    .expression((eb) =>
+      eb.selectFrom('spam_reviews').select('did').where('decision', '=', 'spam'),
+    )
+    .onConflict((oc) => oc.doNothing())
+    .execute();
+}
+
+async function findUsersReviewedAsSpam(db: Database): Promise<string[]> {
+  const reviews = await db
+    .selectFrom('spam_reviews')
+    .select('did')
+    .where('decision', '=', 'spam')
+    .execute();
+  return reviews.map((review) => review.did);
 }
 
 async function fetchFilteredUsersList(
