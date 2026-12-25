@@ -2,6 +2,7 @@ import AtpAgent from '@atproto/api';
 import logger from './logger';
 import { Database } from './db';
 import { interval } from 'ix/asynciterable';
+import { startWith } from 'ix/asynciterable/operators';
 import { minutesToMilliseconds } from 'date-fns';
 
 const FILTERED_USERS_BY_REQUEST_POST =
@@ -16,8 +17,7 @@ const UPDATE_INTERVAL_MINUTES = minutesToMilliseconds(10);
 export async function filteredUsersUpdater(bsky: AtpAgent, db: Database) {
   logger.info('Starting filtered users updater');
 
-  await updateFilteredUsers(bsky, db);
-  for await (const _ of interval(UPDATE_INTERVAL_MINUTES)) {
+  for await (const _ of interval(UPDATE_INTERVAL_MINUTES).pipe(startWith(0))) {
     try {
       await updateFilteredUsers(bsky, db);
     } catch (err: unknown) {
