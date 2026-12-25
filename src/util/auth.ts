@@ -10,5 +10,10 @@ export function getRequestingActor(req: express.Request): string | undefined {
   }
 
   const token = req.headers.authorization.substring('Bearer '.length).trim();
-  return jws.decode(token)?.payload?.iss ?? undefined;
+  try {
+    return jws.decode(token)?.payload?.iss ?? undefined;
+  } catch {
+    // The payload isn't valid JSON
+    return undefined;
+  }
 }
