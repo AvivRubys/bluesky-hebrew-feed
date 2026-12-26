@@ -94,21 +94,27 @@ async function firstHebrewPostsFeed(
   params: QueryParams,
 ): Promise<AlgoOutput> {
   let builder = ctx.db
-    .with('first_posts', (eb) =>
-      eb
-        .selectFrom('post')
-        .distinctOn('author')
-        .select(['uri', 'timestamp'])
-        .where('language', 'in', LANGS_HEBREW)
-        .where('post.replyTo', 'is', null)
-        .where('author', 'not in', (qb) =>
-          qb.selectFrom('filtered_users').select('did'),
-        )
-        .orderBy('author')
-        .orderBy('timestamp', 'asc'),
+    .selectFrom('post')
+    .select(['uri', 'timestamp'])
+    .where('language', 'in', LANGS_HEBREW)
+    .where('replyTo', 'is', null)
+    .where('author', 'not in', (qb) =>
+      qb.selectFrom('filtered_users').select('did'),
     )
-    .selectFrom('first_posts')
-    .selectAll()
+    // Only an account's first post: there is no earlier one by the same author
+    .where((eb) =>
+      eb.not(
+        eb.exists(
+          eb
+            .selectFrom('post as earlier')
+            .select('earlier.uri')
+            .whereRef('earlier.author', '=', 'post.author')
+            .whereRef('earlier.timestamp', '<', 'post.timestamp')
+            .where('earlier.language', 'in', LANGS_HEBREW)
+            .where('earlier.replyTo', 'is', null),
+        ),
+      ),
+    )
     .orderBy('timestamp', 'desc')
     .limit(params.limit);
 
