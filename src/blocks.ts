@@ -1,5 +1,5 @@
 import { Counter, Histogram } from 'prom-client';
-import { AtpAgent } from '@atproto/api';
+import { AtpAgent, XRPCError } from '@atproto/api';
 import { LRUCache } from 'lru-cache';
 import logger from './logger';
 import { Config } from './config';
@@ -36,17 +36,18 @@ export class BlockService {
       return blocks;
     }
 
-    const blocks = await from(this.getBlocksFromSource(actor))
-      .take(100)
-      .toArray();
     block_fetch_cache.inc({ status: 'miss' });
-    if (blocks === null) {
+    try {
+      const blocks = await from(this.getBlocksFromSource(actor))
+        .take(100)
+        .toArray();
+      this.#cache.set(actor, blocks);
+
+      return blocks;
+    } catch (err: unknown) {
+      logger.error({ err, actor }, 'Error while fetching blocks');
       return [];
     }
-
-    this.#cache.set(actor, blocks);
-
-    return blocks;
   }
 
   private async *getBlocksFromSource(actor: string) {
@@ -65,8 +66,15 @@ export class BlockService {
         cursor = blockPage.cursor;
         lastBatchSize = blockPage.records.length;
       } while (cursor != undefined && lastBatchSize === 50);
-    } catch (err) {
-      logger.error(err, 'Error while fetching blocks');
+    } catch (err: unknown) {
+      // Accounts hosted outside Bluesky, whose blocks can't be read from here.
+      // For example, when the account is stored on https://pds.example.com,
+      // bsky.social returns 400 "Could not find repo: did:plc:abc123"
+      if (err instanceof XRPCError && err.status === 400) {
+        return;
+      }
+
+      throw err;
     }
   }
 }
