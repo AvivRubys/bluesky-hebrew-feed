@@ -1,4 +1,4 @@
-import { JSONColumnType } from 'kysely';
+import { Generated, JSONColumnType } from 'kysely';
 import { AccountFacts } from '../spam/model';
 
 export type DatabaseSchema = {
@@ -36,4 +36,5 @@ export type SpamReviewsSchema = {
   notifiedAt: Date | null;
   decision: SpamDecision | null;
   decidedAt: Date | null;
+  isRandomNewAccount: Generated<boolean>;
 };
