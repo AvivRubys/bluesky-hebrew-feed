@@ -19,7 +19,12 @@ export async function runFeedGenerator(cfg: Config): Promise<void> {
     abortController.signal,
   );
   const bsky = new AtpAgent({ service: cfg.BLUESKY_API_ENDPOINT });
-  const block = new BlockService(bsky, cfg);
+  // Never logs in, because a logged-in client skips bsky.social and only reaches
+  // accounts on its own server: https://bsky.network/docs/entryway
+  const block = new BlockService(
+    new AtpAgent({ service: cfg.BLUESKY_API_ENDPOINT }),
+    cfg,
+  );
 
   const ctx = {
     db,
