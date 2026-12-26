@@ -14,18 +14,26 @@ const database_operation_duration = new Histogram({
   labelNames: ['operation_type'],
 });
 export function createDb(cfg: Config): Database {
+  const pool = new Pool({
+    connectionString: cfg.POSTGRES_CONNECTION_STRING,
+    ssl: cfg.POSTGRES_CA_CERT_FILEPATH
+      ? {
+          rejectUnauthorized: true,
+          ca: fs.readFileSync(cfg.POSTGRES_CA_CERT_FILEPATH),
+        }
+      : false,
+  });
+  // Without these listeners, a dropped connection crashes the process. The pool
+  // reports idle connections, and connections in use report themselves
+  pool.on('error', (err) => logger.error({ err }, 'Lost a database connection'));
+  pool.on('connect', (client) =>
+    client.on('error', (err) =>
+      logger.error({ err }, 'Lost a database connection'),
+    ),
+  );
+
   return new Kysely<DatabaseSchema>({
-    dialect: new PostgresDialect({
-      pool: new Pool({
-        connectionString: cfg.POSTGRES_CONNECTION_STRING,
-        ssl: cfg.POSTGRES_CA_CERT_FILEPATH
-          ? {
-              rejectUnauthorized: true,
-              ca: fs.readFileSync(cfg.POSTGRES_CA_CERT_FILEPATH),
-            }
-          : false,
-      }),
-    }),
+    dialect: new PostgresDialect({ pool }),
     plugins: [createMonitoringPlugin(database_operation_duration)],
   });
 }
