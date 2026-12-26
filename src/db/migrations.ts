@@ -27,6 +27,7 @@ export const migrationProvider: MigrationProvider = {
       '021': addCoveringUriToFeedIndex,
       '022': dropNotifiedUsersTable,
       '023': dropUnusedPostIndexes,
+      '024': createSpamReviewsTable,
     };
   },
 };
@@ -307,5 +308,21 @@ const dropUnusedPostIndexes = {
   async up(db: Kysely<unknown>) {
     await db.schema.dropIndex('language_feed_index').execute();
     await db.schema.dropIndex('language_feed_block_subquery_index').execute();
+  },
+};
+
+const createSpamReviewsTable = {
+  async up(db: Kysely<unknown>) {
+    await db.schema
+      .createTable('spam_reviews')
+      .addColumn('did', 'varchar', (c) => c.primaryKey())
+      .addColumn('token', 'varchar', (c) => c.notNull().unique())
+      .addColumn('checkedPostCount', 'integer', (c) => c.notNull())
+      .addColumn('score', 'double precision', (c) => c.notNull())
+      .addColumn('facts', 'jsonb', (c) => c.notNull())
+      .addColumn('notifiedAt', 'timestamptz')
+      .addColumn('decision', 'varchar')
+      .addColumn('decidedAt', 'timestamptz')
+      .execute();
   },
 };
