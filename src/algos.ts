@@ -1,5 +1,5 @@
 import { InvalidRequestError } from '@atproto/xrpc-server';
-import { Selectable, SelectQueryBuilder } from 'kysely';
+import { Selectable, SelectQueryBuilder, sql } from 'kysely';
 import { addYears } from 'date-fns';
 import {
   QueryParams,
@@ -69,12 +69,8 @@ function createLanguageFeed(
           builder = builder.where((eb) =>
             eb.or([
               eb('replyTo', 'is', null),
-              eb('replyTo', 'not in', (eb) =>
-                eb
-                  .selectFrom('post')
-                  .select('uri')
-                  .where('author', 'in', blocklist),
-              ),
+              // The third part of at://<author>/app.bsky.feed.post/<id>
+              eb(sql`split_part("replyTo", '/', 3)`, 'not in', blocklist),
             ]),
           );
         }
