@@ -30,7 +30,8 @@ export async function extractTextLanguage(text: string) {
   let confidence: number | undefined;
 
   try {
-    const detected = await classifier.predict(text, 1);
+    // fasttext only reads up to the first newline
+    const detected = await classifier.predict(text.replace(/\n/g, ' '), 1);
 
     if (detected.length > 0) {
       language = detected[0].label.replace('__label__', '');
