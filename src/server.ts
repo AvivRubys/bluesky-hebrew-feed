@@ -6,6 +6,7 @@ import { FirehoseSubscription } from './subscription';
 import { Config } from './config';
 import { createApi } from './api';
 import { filteredUsersUpdater } from './filtered-users';
+import { runSpamDetector } from './spam/detector';
 import { startHealthWatchdog } from './health-watchdog';
 import logger from './logger';
 
@@ -58,12 +59,18 @@ export async function runFeedGenerator(cfg: Config): Promise<void> {
   process.on('SIGTERM', shutdown);
   process.on('SIGINT', shutdown);
 
-  if (ctx.cfg.FILTERED_USERS_UPDATER) {
+  if (ctx.cfg.FILTERED_USERS_UPDATER || ctx.cfg.SPAM_DETECTOR_ENABLED) {
     await ctx.bsky.login({
       identifier: cfg.BLUESKY_CLIENT_LOGIN_IDENTIFIER,
       password: cfg.BLUESKY_CLIENT_LOGIN_PASSWORD,
     });
 
-    void filteredUsersUpdater(bsky, db);
+    if (ctx.cfg.FILTERED_USERS_UPDATER) {
+      void filteredUsersUpdater(bsky, db);
+    }
+
+    if (ctx.cfg.SPAM_DETECTOR_ENABLED) {
+      void runSpamDetector(ctx);
+    }
   }
 }
