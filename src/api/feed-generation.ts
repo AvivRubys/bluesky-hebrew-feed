@@ -1,11 +1,9 @@
 import { Counter, Histogram } from 'prom-client';
-import { InvalidRequestError } from '@atproto/xrpc-server';
+import { InvalidRequestError, Server } from '@atproto/xrpc-server';
 import { AtUri } from '@atproto/syntax';
-import { Server } from '../lexicon';
-import algos from '../algos';
+import algos, { QueryParams } from '../algos';
 import logger from '../logger';
 import { getRequestingActor } from '../util/auth';
-import { QueryParams } from '../lexicon/types/app/bsky/feed/getFeedSkeleton';
 import { AppContext } from '../context';
 
 const feedGenerationHistogram = new Histogram({
@@ -39,12 +37,13 @@ function decipherAlgorithm(publisherDid: string, params: QueryParams) {
 }
 
 export default function (server: Server, ctx: AppContext) {
-  server.app.bsky.feed.getFeedSkeleton(async ({ params, req }) => {
+  server.method('app.bsky.feed.getFeedSkeleton', async (request) => {
+    const params = request.params as QueryParams;
     const { feedGenerator, feedUri } = decipherAlgorithm(
       ctx.cfg.FEEDGEN_PUBLISHER_DID,
       params,
     );
-    const actor = getRequestingActor(req);
+    const actor = getRequestingActor(request.req);
     const endTimer = feedGenerationHistogram.startTimer({
       feed: feedUri.rkey,
     });

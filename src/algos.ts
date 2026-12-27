@@ -1,15 +1,16 @@
+import { AppBskyFeedGetFeedSkeleton } from '@atproto/api';
 import { InvalidRequestError } from '@atproto/xrpc-server';
 import { Selectable, SelectQueryBuilder, sql } from 'kysely';
 import { addYears } from 'date-fns';
-import {
-  QueryParams,
-  OutputSchema as AlgoOutput,
-} from './lexicon/types/app/bsky/feed/getFeedSkeleton';
 import { PostSchema } from './db/schema';
 import { LANGS_HEBREW, LANGS_YIDDISH } from './util/hebrew';
 import { AppContext } from './context';
 
 type Post = Selectable<PostSchema>;
+type AlgoOutput = AppBskyFeedGetFeedSkeleton.OutputSchema;
+export type QueryParams = AppBskyFeedGetFeedSkeleton.QueryParams & {
+  limit: number;
+};
 
 function addCursor<T>(
   builder: SelectQueryBuilder<any, any, T>,
