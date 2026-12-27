@@ -5,7 +5,6 @@ import { BlockService } from './blocks';
 import { FirehoseSubscription } from './subscription';
 import { Config } from './config';
 import { createApi } from './api';
-import { runNotifyBot } from './notify-bot';
 import { filteredUsersUpdater } from './filtered-users';
 import { startHealthWatchdog } from './health-watchdog';
 import logger from './logger';
@@ -59,18 +58,12 @@ export async function runFeedGenerator(cfg: Config): Promise<void> {
   process.on('SIGTERM', shutdown);
   process.on('SIGINT', shutdown);
 
-  if (ctx.cfg.BOT_ENABLED || ctx.cfg.FILTERED_USERS_UPDATER) {
+  if (ctx.cfg.FILTERED_USERS_UPDATER) {
     await ctx.bsky.login({
       identifier: cfg.BLUESKY_CLIENT_LOGIN_IDENTIFIER,
       password: cfg.BLUESKY_CLIENT_LOGIN_PASSWORD,
     });
 
-    if (ctx.cfg.BOT_ENABLED) {
-      void runNotifyBot(ctx);
-    }
-
-    if (ctx.cfg.FILTERED_USERS_UPDATER) {
-      void filteredUsersUpdater(bsky, db);
-    }
+    void filteredUsersUpdater(bsky, db);
   }
 }
