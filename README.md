@@ -7,6 +7,13 @@ This is a hebrew feed generator for bluesky, based on the [Feed Generator Templa
 * Create a `.env` file with a postgres connection string and your own DID, optionally [more configuration options](https://github.com/AvivRubys/bluesky-hebrew-feed/blob/main/src/config.ts#L9) if you like
 * Run the server with `yarn dev`, and it will be available on `localhost:3000` (or a different host/port if you changed that configuration)
 
+## Tests
+`npm test` runs the real server against a real Postgres and a fake Bluesky ([test/fake-bluesky.ts](test/fake-bluesky.ts)). It needs a local Postgres, or `TEST_POSTGRES_URL` pointing to one:
+```sh
+docker run --rm -d -p 5432:5432 -e POSTGRES_PASSWORD=postgres postgres:17
+npm test
+```
+
 ## Spam detector
 How it works and how to retrain it: [src/spam/README.md](src/spam/README.md).
 
