@@ -1,3 +1,4 @@
+import fs from 'fs/promises';
 import { Kysely, MigrationProvider, sql } from 'kysely';
 
 export const migrationProvider: MigrationProvider = {
@@ -24,6 +25,7 @@ export const migrationProvider: MigrationProvider = {
       '019': removeReplyRoot,
       '020': optimizeLanguageFeedIndex,
       '021': addCoveringUriToFeedIndex,
+      '022': dropNotifiedUsersTable,
     };
   },
 };
@@ -279,5 +281,23 @@ const addCoveringUriToFeedIndex = {
       ON post (language, "replyTo", timestamp DESC)
       INCLUDE (uri)
     `.execute(db);
+  },
+};
+
+const dropNotifiedUsersTable = {
+  async up(db: Kysely<any>) {
+    const notifiedUsers = await db
+      .selectFrom('notified_users')
+      .selectAll()
+      .execute();
+    // If this fails, the table isn't dropped and the server doesn't start
+    if (notifiedUsers.length > 0) {
+      await fs.writeFile(
+        '/data/notified_users_bak.json',
+        JSON.stringify(notifiedUsers, null, 2),
+      );
+    }
+
+    await db.schema.dropTable('notified_users').execute();
   },
 };
