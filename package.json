@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@atproto/api": "^0.19.19",
+    "@atproto/identity": "^0.4.12",
     "@atproto/lexicon": "^0.4.14",
     "@atproto/repo": "^0.4.3",
     "@atproto/syntax": "^0.3.4",
@@ -40,6 +41,7 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@atproto/crypto": "^0.4.5",
     "@types/better-sqlite3": "^7.6.13",
     "@types/express": "^4.17.25",
     "@types/jws": "^3.2.11",

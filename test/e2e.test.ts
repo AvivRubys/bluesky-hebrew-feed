@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { afterEach, beforeEach, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Client } from 'pg';
-import { BOT, FakeBluesky, toToken } from './fake-bluesky';
+import { BOT, FakeBluesky, SERVICE_DID, toToken } from './fake-bluesky';
 
 const POSTGRES_URL =
   process.env.TEST_POSTGRES_URL ??
@@ -161,6 +161,70 @@ test('sends a suspected spam account for review and hides it once filtered', asy
   assert.equal(bluesky.sentMessages.length, 1);
 });
 
+test('sends the owner a message when a reader presses a feedback button', async () => {
+  await startServer();
+  const token = await bluesky.signReaderToken();
+
+  const response = await sendInteractions(token, [
+    {
+      event: 'app.bsky.feed.defs#interactionSeen',
+      item: 'at://did:plc:noa/app.bsky.feed.post/seen',
+    },
+    {
+      event: 'app.bsky.feed.defs#requestLess',
+      item: 'at://did:plc:shop/app.bsky.feed.post/ad',
+    },
+  ]);
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(bluesky.sentMessages, [
+    'Feedback from @localhost.test on hebrew-feed\n' +
+      'Show less like this: https://bsky.app/profile/did:plc:shop/post/ad',
+  ]);
+});
+
+test('sends no message when a reader only scrolls', async () => {
+  await startServer();
+  const token = await bluesky.signReaderToken();
+
+  const response = await sendInteractions(token, [
+    {
+      event: 'app.bsky.feed.defs#interactionSeen',
+      item: 'at://did:plc:noa/app.bsky.feed.post/seen',
+    },
+  ]);
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(bluesky.sentMessages, []);
+});
+
+test('rejects feedback without a valid login token', async () => {
+  await startServer();
+  const unsignedToken = toToken({
+    iss: bluesky.signedInReader,
+    aud: SERVICE_DID,
+    lxm: 'app.bsky.feed.sendInteractions',
+    exp: 9999999999,
+  });
+  const tokens = [
+    undefined,
+    unsignedToken,
+    await bluesky.signReaderToken({ aud: 'did:web:other.test' }),
+    await bluesky.signReaderToken({ lxm: 'app.bsky.feed.getFeedSkeleton' }),
+  ];
+
+  for (const token of tokens) {
+    const response = await sendInteractions(token, [
+      {
+        event: 'app.bsky.feed.defs#requestLess',
+        item: 'at://did:plc:shop/app.bsky.feed.post/ad',
+      },
+    ]);
+    assert.equal(response.status, 401);
+  }
+  assert.deepEqual(bluesky.sentMessages, []);
+});
+
 test('recovers when its database connections drop', async () => {
   await startServer();
   await publish('noa', 'פוסט שנשמר לפני שהחיבור נפל', { minutesAgo: 1 });
@@ -301,6 +365,23 @@ async function getFeedPage(
   );
   assert.equal(response.status, 200);
   return (await response.json()) as FeedPage;
+}
+
+function sendInteractions(
+  token: string | undefined,
+  interactions: { event: string; item: string }[],
+) {
+  return fetch(`${SERVER_URL}/xrpc/app.bsky.feed.sendInteractions`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      ...(token && { authorization: `Bearer ${token}` }),
+    },
+    body: JSON.stringify({
+      feed: `at://${PUBLISHER}/app.bsky.feed.generator/hebrew-feed`,
+      interactions,
+    }),
+  });
 }
 
 async function getFeed(name: string, reader?: string) {

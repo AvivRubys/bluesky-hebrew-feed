@@ -4,6 +4,7 @@ import { createServer } from '@atproto/xrpc-server';
 import express from 'express';
 import promBundle from 'express-prom-bundle';
 import morgan from 'morgan';
+import feedFeedback from './feed-feedback';
 import feedGeneration from './feed-generation';
 import describeGenerator from './describe-generator';
 import { createHealthCheckRoute as healthCheckRoute } from './health-check';
@@ -41,6 +42,7 @@ export function createApi(ctx: AppContext) {
   });
   feedGeneration(server, ctx);
   describeGenerator(server, ctx);
+  feedFeedback(server, ctx);
   app.use(server.router);
   app.use(wellKnown(ctx));
   app.use(spamReview(ctx));

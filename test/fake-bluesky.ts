@@ -2,10 +2,16 @@ import { EventEmitter, once } from 'node:events';
 import http from 'node:http';
 import { AddressInfo } from 'node:net';
 import { json } from 'node:stream/consumers';
+import { Secp256k1Keypair } from '@atproto/crypto';
 import { BlockMap, blocksToCarFile } from '@atproto/repo';
-import { MessageFrame, XrpcStreamServer } from '@atproto/xrpc-server';
+import {
+  createServiceJwt,
+  MessageFrame,
+  XrpcStreamServer,
+} from '@atproto/xrpc-server';
 
 export const BOT = 'did:plc:bot';
+export const SERVICE_DID = 'did:web:feeds.test';
 const COLLECTION = 'app.bsky.feed.post';
 const CID = 'bafyreie5ur6z5nmgvg5lxvem6qjxezqmilqcz4cytqdbh45ii6acdtcyxu';
 const NOW = new Date().toISOString();
@@ -26,6 +32,7 @@ export class FakeBluesky {
   failingMethods = new Set<string>();
   sentMessages: string[] = [];
 
+  private readerKey!: Secp256k1Keypair;
   private posts = new Map<string, Post>();
   private firehose: MessageFrame[] = [];
   private newEvent = new EventEmitter();
@@ -36,6 +43,7 @@ export class FakeBluesky {
   });
 
   async start() {
+    this.readerKey = await Secp256k1Keypair.create();
     new XrpcStreamServer({
       server: this.server,
       handler: (req: http.IncomingMessage, signal: AbortSignal) =>
@@ -52,6 +60,23 @@ export class FakeBluesky {
 
   get port() {
     return (this.server.address() as AddressInfo).port;
+  }
+
+  // A reader whose public key the server can look up, to verify their tokens
+  get signedInReader() {
+    return `did:web:localhost%3A${this.port}`;
+  }
+
+  signReaderToken({
+    aud = SERVICE_DID,
+    lxm = 'app.bsky.feed.sendInteractions',
+  } = {}) {
+    return createServiceJwt({
+      iss: this.signedInReader,
+      keypair: this.readerKey,
+      aud,
+      lxm,
+    });
   }
 
   async publish(post: Post) {
@@ -119,6 +144,18 @@ export class FakeBluesky {
 
   private call(method: string, params: URLSearchParams, body: any) {
     switch (method) {
+      case '/.well-known/did.json':
+        return {
+          id: this.signedInReader,
+          verificationMethod: [
+            {
+              id: `${this.signedInReader}#atproto`,
+              type: 'Multikey',
+              controller: this.signedInReader,
+              publicKeyMultibase: this.readerKey.did().replace('did:key:', ''),
+            },
+          ],
+        };
       case 'com.atproto.server.createSession':
         return this.createSession();
       case 'com.atproto.repo.listRecords':
@@ -243,5 +280,5 @@ function toProfile(did: string) {
 }
 
 function toHandle(did: string) {
-  return `${did.split(':')[2]}.test`;
+  return `${did.split(/:|%3A/)[2]}.test`;
 }
