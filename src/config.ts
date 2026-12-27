@@ -31,7 +31,9 @@ const envSchema = z.object({
   BLUESKY_CLIENT_LOGIN_PASSWORD: z.string(),
 
   // Indexer
-  FEEDGEN_SUBSCRIPTION_ENDPOINT: z.string().default('wss://bsky.social'),
+  JETSTREAM_ENDPOINT: z
+    .string()
+    .default('wss://jetstream.us-east.bsky.network'),
   FEEDGEN_HOSTNAME: z.string().default('example.com'),
   FEEDGEN_PUBLISHER_DID: z.string(),
   SUBSCRIPTION_RECONNECT_DELAY: z.coerce.number().default(3000),
