@@ -1,4 +1,4 @@
-import { Server } from '../lexicon';
+import { Server } from '@atproto/xrpc-server';
 import algos from '../algos';
 import { AtUri } from '@atproto/syntax';
 import { AppContext } from '../context';
@@ -6,7 +6,7 @@ import { AppContext } from '../context';
 export default function (server: Server, ctx: AppContext) {
   const serviceDid = `did:web:${ctx.cfg.FEEDGEN_HOSTNAME}`;
 
-  server.app.bsky.feed.describeFeedGenerator(async () => {
+  server.method('app.bsky.feed.describeFeedGenerator', async () => {
     const feeds = Object.keys(algos).map((shortname) => ({
       uri: AtUri.make(
         ctx.cfg.FEEDGEN_PUBLISHER_DID,

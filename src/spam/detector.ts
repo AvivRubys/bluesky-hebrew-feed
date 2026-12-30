@@ -1,10 +1,10 @@
 import { randomUUID } from 'crypto';
-import { RichText } from '@atproto/api';
 import { subDays } from 'date-fns';
 import { interval } from 'ix/asynciterable';
 import { Counter } from 'prom-client';
 import { AppContext } from '../context';
 import logger from '../logger';
+import { messageOwner } from '../message-owner';
 import { LANGS_HEBREW } from '../util/hebrew';
 import { extractAccountFacts, scoreAccount } from './model';
 import { fetchFirstHebrewPosts } from './posts';
@@ -140,24 +140,15 @@ async function checkAccount(ctx: AppContext, did: string, postCount: number) {
   );
 }
 
-async function sendReviewRequest(
+function sendReviewRequest(
   ctx: AppContext,
   handle: string,
   score: number,
   reasons: string[],
   token: string,
 ) {
-  const message = new RichText({
-    text: `New account to review: @${handle} (score ${score.toFixed(1)})\n${reasons.join(' · ')}\nhttps://${ctx.cfg.FEEDGEN_HOSTNAME}/spam-review/${token}`,
-  });
-  await message.detectFacets(ctx.bsky);
-
-  const chat = ctx.bsky.withProxy('bsky_chat', 'did:web:api.bsky.chat').chat;
-  const { data } = await chat.bsky.convo.getConvoForMembers({
-    members: [ctx.cfg.FEEDGEN_PUBLISHER_DID],
-  });
-  await chat.bsky.convo.sendMessage({
-    convoId: data.convo.id,
-    message: { text: message.text, facets: message.facets },
-  });
+  return messageOwner(
+    ctx,
+    `New account to review: @${handle} (score ${score.toFixed(1)})\n${reasons.join(' · ')}\nhttps://${ctx.cfg.FEEDGEN_HOSTNAME}/spam-review/${token}`,
+  );
 }

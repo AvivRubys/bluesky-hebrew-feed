@@ -112,6 +112,7 @@ async function createFeed(
       displayName: displayName,
       description: description,
       avatar: avatarRef,
+      acceptsInteractions: true,
       createdAt: new Date().toISOString(),
     },
   });
