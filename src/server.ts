@@ -15,7 +15,7 @@ export async function runFeedGenerator(cfg: Config): Promise<void> {
   const abortController = new AbortController();
   const firehose = new FirehoseSubscription(
     db,
-    cfg.FEEDGEN_SUBSCRIPTION_ENDPOINT,
+    cfg.JETSTREAM_ENDPOINT,
     abortController.signal,
   );
   const bsky = new AtpAgent({ service: cfg.BLUESKY_API_ENDPOINT });

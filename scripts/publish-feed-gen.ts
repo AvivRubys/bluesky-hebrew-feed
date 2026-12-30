@@ -1,7 +1,6 @@
 import 'dotenv/config';
-import { AtpAgent, BlobRef } from '@atproto/api';
+import { AtpAgent, BlobRef, ids } from '@atproto/api';
 import fs from 'fs/promises';
-import { ids } from '../src/lexicon/lexicons';
 import path from 'path';
 
 const suffix = '\nהפיד בקוד פתוח! מוזמנים לעקוב ולעזור.';

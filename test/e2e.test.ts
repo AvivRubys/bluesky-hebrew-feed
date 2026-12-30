@@ -44,7 +44,9 @@ test('puts Hebrew and Yiddish posts in their feeds', async () => {
     'mendl',
     'איך האָב דיר געזאָגט אַז מיר וועלן גיין אַהיים',
   );
-  const hebrew = await publish('noa', 'בוקר טוב לכולם, איזה יום יפה היום');
+  const hebrew = await publish('noa', 'בוקר טוב לכולם, איזה יום יפה היום', {
+    minutesAgo: 1,
+  });
   const secondLine = await publish(
     'noa',
     '1/5\nהיום אני רוצה לספר לכם על הטיול שלי לצפון',
@@ -241,6 +243,19 @@ test('recovers when its database connections drop', async () => {
   await waitFor(async () => (await getFeed('hebrew-feed')).length === 2);
 });
 
+test('catches up after the stream drops', async () => {
+  await startServer();
+  const before = await publish('noa', 'פוסט שפורסם לפני שהחיבור נפל', {
+    minutesAgo: 1,
+  });
+  await waitForFeed('hebrew-feed', [before]);
+
+  bluesky.dropStream();
+  const during = await publish('noa', 'פוסט שפורסם בזמן שלא היה חיבור');
+
+  await waitForFeed('hebrew-feed', [during, before]);
+});
+
 test('survives malformed requests', async () => {
   await startServer();
   const [header, , signature] = toToken({}).split('.');
@@ -288,7 +303,7 @@ function spawnServer() {
       BLUESKY_API_ENDPOINT: `http://127.0.0.1:${bluesky.port}`,
       BLUESKY_CLIENT_LOGIN_IDENTIFIER: BOT,
       BLUESKY_CLIENT_LOGIN_PASSWORD: 'password',
-      FEEDGEN_SUBSCRIPTION_ENDPOINT: `ws://127.0.0.1:${bluesky.port}`,
+      JETSTREAM_ENDPOINT: `ws://127.0.0.1:${bluesky.port}`,
       SUBSCRIPTION_RECONNECT_DELAY: '100',
       FEEDGEN_HOSTNAME: 'feeds.test',
       FEEDGEN_PUBLISHER_DID: PUBLISHER,

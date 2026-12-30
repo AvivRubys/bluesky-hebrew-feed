@@ -1,14 +1,10 @@
-import { EventEmitter, once } from 'node:events';
+import { once } from 'node:events';
 import http from 'node:http';
 import { AddressInfo } from 'node:net';
 import { json } from 'node:stream/consumers';
 import { Secp256k1Keypair } from '@atproto/crypto';
-import { BlockMap, blocksToCarFile } from '@atproto/repo';
-import {
-  createServiceJwt,
-  MessageFrame,
-  XrpcStreamServer,
-} from '@atproto/xrpc-server';
+import { createServiceJwt } from '@atproto/xrpc-server';
+import { WebSocketServer } from 'ws';
 
 export const BOT = 'did:plc:bot';
 export const SERVICE_DID = 'did:web:feeds.test';
@@ -24,7 +20,7 @@ type Post = {
   linkCard?: string;
 };
 
-// Stands in for Bluesky's API and firehose. Tests change its fields to set up a scenario
+// Stands in for Bluesky's API and Jetstream. Tests change its fields to set up a scenario
 export class FakeBluesky {
   optedOut: string[] = [];
   manualList: string[] = [];
@@ -34,8 +30,8 @@ export class FakeBluesky {
 
   private readerKey!: Secp256k1Keypair;
   private posts = new Map<string, Post>();
-  private firehose: MessageFrame[] = [];
-  private newEvent = new EventEmitter();
+  private events: { time: string }[] = [];
+  private jetstream!: WebSocketServer;
   private server = http.createServer(async (req, res) => {
     const { status, body } = await this.respond(req);
     res.writeHead(status, { 'content-type': 'application/json' });
@@ -44,10 +40,13 @@ export class FakeBluesky {
 
   async start() {
     this.readerKey = await Secp256k1Keypair.create();
-    new XrpcStreamServer({
-      server: this.server,
-      handler: (req: http.IncomingMessage, signal: AbortSignal) =>
-        this.streamFirehose(req, signal),
+    this.jetstream = new WebSocketServer({ server: this.server });
+    this.jetstream.on('connection', (socket, req) => {
+      const { searchParams } = new URL(req.url!, 'http://localhost');
+      const cursorMs = Number(searchParams.get('cursor')) / 1000;
+      this.events
+        .filter(({ time }) => Date.parse(time) >= cursorMs)
+        .forEach((event) => socket.send(toMessage(event)));
     });
     this.server.listen(0);
     await once(this.server, 'listening');
@@ -79,50 +78,28 @@ export class FakeBluesky {
     });
   }
 
-  async publish(post: Post) {
-    const seq = this.firehose.length + 1;
-    const path = `${COLLECTION}/post${seq}`;
-    const uri = `at://${post.author}/${path}`;
+  publish(post: Post) {
+    const rkey = `post${this.events.length + 1}`;
+    const uri = `at://${post.author}/${COLLECTION}/${rkey}`;
     this.posts.set(uri, post);
 
-    const blocks = new BlockMap();
-    const cid = await blocks.add(toRecord(post));
-    this.firehose.push(
-      new MessageFrame(
-        {
-          seq,
-          repo: post.author,
-          commit: cid,
-          rev: '3k5kjdysvef25',
-          since: null,
-          blocks: await blocksToCarFile(cid, blocks),
-          ops: [{ action: 'create', path, cid }],
-          blobs: [],
-          rebase: false,
-          tooBig: false,
-          time: new Date().toISOString(),
-        },
-        { type: '#commit' },
-      ),
-    );
-    this.newEvent.emit('event');
+    const event = {
+      $type: 'network.bsky.jetstream.subscribeEvents#commit',
+      did: post.author,
+      time: new Date().toISOString(),
+      operation: 'create',
+      collection: COLLECTION,
+      rkey,
+      record: toRecord(post),
+    };
+    this.events.push(event);
+    this.jetstream.clients.forEach((socket) => socket.send(toMessage(event)));
 
     return uri;
   }
 
-  private async *streamFirehose(
-    req: http.IncomingMessage,
-    signal: AbortSignal,
-  ) {
-    const { searchParams } = new URL(req.url!, 'http://localhost');
-    let position = Number(searchParams.get('cursor') ?? 0);
-
-    while (!signal.aborted) {
-      while (position < this.firehose.length) {
-        yield this.firehose[position++];
-      }
-      await once(this.newEvent, 'event', { signal });
-    }
+  dropStream() {
+    this.jetstream.clients.forEach((socket) => socket.terminate());
   }
 
   private async respond(req: http.IncomingMessage) {
@@ -257,6 +234,10 @@ export class FakeBluesky {
       indexedAt: NOW,
     };
   }
+}
+
+function toMessage(payload: object) {
+  return JSON.stringify({ $type: 'message', payload });
 }
 
 export function toToken(payload: object) {
