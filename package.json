@@ -12,7 +12,8 @@
     "start": "node dist/index.js",
     "fetchMissingSpamFacts": "ts-node --transpile-only scripts/fetch-missing-spam-facts.ts",
     "trainSpamModel": "ts-node --transpile-only scripts/train-spam-model.ts",
-    "build": "ts-node scripts/prepare-dist-folder.ts && tsc"
+    "build": "ts-node scripts/prepare-dist-folder.ts && tsc",
+    "test": "npm run build && node --require ts-node/register --test test/e2e.test.ts"
   },
   "dependencies": {
     "@atproto/api": "^0.19.19",
