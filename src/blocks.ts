@@ -4,7 +4,6 @@ import { LRUCache } from 'lru-cache';
 import logger from './logger';
 import { Config } from './config';
 import { measure } from './util/monitoring';
-import { from } from 'ix/asynciterable';
 
 const block_fetch_cache = new Counter({
   name: 'block_fetch_cache',
@@ -17,6 +16,9 @@ const block_fetch_duration = new Histogram({
   help: 'Duration of bsky api calls to fetch blocklists',
   labelNames: ['status'],
 });
+
+// The most Bluesky returns in one request
+const MAX_BLOCKS = 100;
 
 export class BlockService {
   #cache: LRUCache<string, string[]>;
@@ -38,9 +40,7 @@ export class BlockService {
 
     block_fetch_cache.inc({ status: 'miss' });
     try {
-      const blocks = await from(this.getBlocksFromSource(actor))
-        .take(100)
-        .toArray();
+      const blocks = await this.getBlocksFromSource(actor);
       this.#cache.set(actor, blocks);
 
       return blocks;
@@ -50,28 +50,21 @@ export class BlockService {
     }
   }
 
-  private async *getBlocksFromSource(actor: string) {
+  private async getBlocksFromSource(actor: string) {
     try {
-      let cursor: string | undefined = undefined;
-      let lastBatchSize: number | undefined = undefined;
-      do {
-        const blockPage = await measure(block_fetch_duration, () =>
-          this.bsky.app.bsky.graph.block.list({
-            repo: actor,
-            cursor,
-          }),
-        );
-        yield* blockPage.records.map((r) => r.value.subject);
-
-        cursor = blockPage.cursor;
-        lastBatchSize = blockPage.records.length;
-      } while (cursor != undefined && lastBatchSize === 50);
+      const { records } = await measure(block_fetch_duration, () =>
+        this.bsky.app.bsky.graph.block.list({
+          repo: actor,
+          limit: MAX_BLOCKS,
+        }),
+      );
+      return records.map((r) => r.value.subject);
     } catch (err: unknown) {
       // Accounts hosted outside Bluesky, whose blocks can't be read from here.
       // For example, when the account is stored on https://pds.example.com,
       // bsky.social returns 400 "Could not find repo: did:plc:abc123"
       if (err instanceof XRPCError && err.status === 400) {
-        return;
+        return [];
       }
 
       throw err;

@@ -26,6 +26,7 @@ export const migrationProvider: MigrationProvider = {
       '020': optimizeLanguageFeedIndex,
       '021': addCoveringUriToFeedIndex,
       '022': dropNotifiedUsersTable,
+      '023': dropUnusedPostIndexes,
     };
   },
 };
@@ -299,5 +300,12 @@ const dropNotifiedUsersTable = {
     }
 
     await db.schema.dropTable('notified_users').execute();
+  },
+};
+
+const dropUnusedPostIndexes = {
+  async up(db: Kysely<unknown>) {
+    await db.schema.dropIndex('language_feed_index').execute();
+    await db.schema.dropIndex('language_feed_block_subquery_index').execute();
   },
 };
