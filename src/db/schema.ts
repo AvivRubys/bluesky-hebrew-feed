@@ -1,9 +1,6 @@
-import { GeneratedAlways } from 'kysely';
-
 export type DatabaseSchema = {
   post: PostSchema;
   sub_state: SubStateSchema;
-  notified_users: NotifiedUsersSchema;
   filtered_users: FilteredUsersSchema;
 };
 
@@ -22,9 +19,4 @@ export type FilteredUsersSchema = {
 export type SubStateSchema = {
   service: string;
   cursor: string;
-};
-
-export type NotifiedUsersSchema = {
-  did: string;
-  notifiedAt: GeneratedAlways<Date>;
 };
