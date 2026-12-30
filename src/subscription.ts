@@ -1,5 +1,5 @@
 import { AsyncIterable } from 'ix';
-import { Facet, RichText } from '@atproto/api';
+import { AppBskyRichtextFacet, Facet, RichText } from '@atproto/api';
 import { Counter } from 'prom-client';
 import { Commit } from './lexicon/types/com/atproto/sync/subscribeRepos';
 import { FirehoseSubscriptionBase } from './util/subscription';
@@ -8,6 +8,8 @@ import { Record as PostRecord } from './lexicon/types/app/bsky/feed/post';
 import { getOpsByType } from './util/commit-parser';
 import { isValid, min } from 'date-fns';
 import logger from './logger';
+
+export const OPT_OUT_HASHTAG = 'לאלפידעברית';
 
 const indexerPostsCreated = new Counter({
   name: 'indexer_posts_created',
@@ -19,7 +21,10 @@ export class FirehoseSubscription extends FirehoseSubscriptionBase {
     const ops = await Promise.all(commits.map(getOpsByType));
     const postsToCreate = await AsyncIterable.from(ops)
       .flatMap((op) => op.posts.creates)
-      .filter((op) => hasHebrewLetters(op.record.text))
+      .filter(
+        (op) =>
+          hasHebrewLetters(op.record.text) && !hasOptOutHashtag(op.record),
+      )
       .map(async (create) => {
         const language = await extractTextLanguage(removeFacets(create.record));
         const createdAt = new Date(create.record.createdAt);
@@ -49,6 +54,50 @@ export class FirehoseSubscription extends FirehoseSubscriptionBase {
         .execute();
     }
   }
+}
+
+function normalizeTag(tag: string) {
+  return tag.startsWith('#') ? tag.slice(1) : tag;
+}
+
+function hasTagFacet(
+  facets: PostRecord['facets'] | Facet[] | undefined,
+  targetTag: string,
+) {
+  return (facets ?? []).some((facet) =>
+    facet.features.some(
+      (feature) =>
+        AppBskyRichtextFacet.isTag(feature) &&
+        typeof feature.tag === 'string' &&
+        normalizeTag(feature.tag) === targetTag,
+    ),
+  );
+}
+
+/** Checks whether a post record carries the opt-out hashtag in facets, tags, or raw text. */
+export function hasOptOutHashtag(record: PostRecord): boolean {
+  if (hasTagFacet(record.facets, OPT_OUT_HASHTAG)) {
+    return true;
+  }
+
+  if (
+    Array.isArray(record.tags) &&
+    record.tags.some(
+      (tag) =>
+        typeof tag === 'string' && normalizeTag(tag) === OPT_OUT_HASHTAG,
+    )
+  ) {
+    return true;
+  }
+
+  if (!record.text.includes(OPT_OUT_HASHTAG)) {
+    return false;
+  }
+
+  // Fallback for posts created without precomputed tag facets
+  const richText = new RichText({ text: record.text });
+  richText.detectFacetsWithoutResolution();
+  return hasTagFacet(richText.facets, OPT_OUT_HASHTAG);
 }
 
 function removeFacets(record: PostRecord) {
