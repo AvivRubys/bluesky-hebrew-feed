@@ -9,6 +9,7 @@ import logger from './logger';
 const MAX_FAILURES = 3;
 const CHECK_INTERVAL_MS = 30_000;
 const GRACE_PERIOD_MS = 300_000;
+const DATABASE_TIMEOUT_MS = 10_000;
 
 export async function startHealthWatchdog(
   db: Database,
@@ -38,7 +39,12 @@ export async function checkHealth(db: Database, firehose: FirehoseSubscription) 
 }
 
 async function checkDatabase(db: Database) {
-  const result = await sql`SELECT 1`.execute(db);
+  const result = await Promise.race([
+    sql`SELECT 1`.execute(db),
+    setTimeout(DATABASE_TIMEOUT_MS).then(() => {
+      throw new Error('Database health check timed out');
+    }),
+  ]);
 
   if (result.rows.length !== 1) {
     throw new Error(

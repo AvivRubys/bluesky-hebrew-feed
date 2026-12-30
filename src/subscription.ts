@@ -6,7 +6,7 @@ import { FirehoseSubscriptionBase } from './util/subscription';
 import { extractTextLanguage, hasHebrewLetters } from './util/hebrew';
 import { Record as PostRecord } from './lexicon/types/app/bsky/feed/post';
 import { getOpsByType } from './util/commit-parser';
-import { min } from 'date-fns';
+import { isValid, min } from 'date-fns';
 import logger from './logger';
 
 const indexerPostsCreated = new Counter({
@@ -22,7 +22,11 @@ export class FirehoseSubscription extends FirehoseSubscriptionBase {
       .filter((op) => hasHebrewLetters(op.record.text))
       .map(async (create) => {
         const language = await extractTextLanguage(removeFacets(create.record));
-        const timestamp = min([new Date(), create.record.createdAt]).toISOString();
+        const createdAt = new Date(create.record.createdAt);
+        const timestamp = min([
+          new Date(),
+          isValid(createdAt) ? createdAt : new Date(),
+        ]).toISOString();
         logger.info({uri: create.uri, text: create.record.text, timestamp}, "Indexing new post")
 
         return {

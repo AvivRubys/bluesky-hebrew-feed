@@ -48,12 +48,11 @@
 
       function createPost(handle, postText) {
         const template = document.createElement('template');
-        template.innerHTML = `
-          <article>
-            <b>${handle}</b><br/>
-            ${postText}
-          </article>`.trim();
-        return template.content.firstChild;
+        template.innerHTML = '<article><b></b><br/><span></span></article>';
+        const article = template.content.firstChild;
+        article.querySelector('b').textContent = handle;
+        article.querySelector('span').textContent = postText;
+        return article;
       }
 
       function selectFeed(feedName) {

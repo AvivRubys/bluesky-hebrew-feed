@@ -19,7 +19,12 @@ export async function runFeedGenerator(cfg: Config): Promise<void> {
     abortController.signal,
   );
   const bsky = new AtpAgent({ service: cfg.BLUESKY_API_ENDPOINT });
-  const block = new BlockService(bsky, cfg);
+  // Never logs in, because a logged-in client skips bsky.social and only reaches
+  // accounts on its own server: https://bsky.network/docs/entryway
+  const block = new BlockService(
+    new AtpAgent({ service: cfg.BLUESKY_API_ENDPOINT }),
+    cfg,
+  );
 
   const ctx = {
     db,
@@ -35,21 +40,6 @@ export async function runFeedGenerator(cfg: Config): Promise<void> {
 
   void firehose.run(cfg.SUBSCRIPTION_RECONNECT_DELAY);
   const server = app.listen(cfg.PORT, cfg.HOST);
-
-  if (ctx.cfg.BOT_ENABLED || ctx.cfg.FILTERED_USERS_UPDATER) {
-    await ctx.bsky.login({
-      identifier: cfg.BLUESKY_CLIENT_LOGIN_IDENTIFIER,
-      password: cfg.BLUESKY_CLIENT_LOGIN_PASSWORD,
-    });
-
-    if (ctx.cfg.BOT_ENABLED) {
-      void runNotifyBot(ctx);
-    }
-
-    if (ctx.cfg.FILTERED_USERS_UPDATER) {
-      void filteredUsersUpdater(bsky, db);
-    }
-  }
 
   await events.once(server, 'listening');
   startHealthWatchdog(db, firehose);
@@ -68,4 +58,19 @@ export async function runFeedGenerator(cfg: Config): Promise<void> {
 
   process.on('SIGTERM', shutdown);
   process.on('SIGINT', shutdown);
+
+  if (ctx.cfg.BOT_ENABLED || ctx.cfg.FILTERED_USERS_UPDATER) {
+    await ctx.bsky.login({
+      identifier: cfg.BLUESKY_CLIENT_LOGIN_IDENTIFIER,
+      password: cfg.BLUESKY_CLIENT_LOGIN_PASSWORD,
+    });
+
+    if (ctx.cfg.BOT_ENABLED) {
+      void runNotifyBot(ctx);
+    }
+
+    if (ctx.cfg.FILTERED_USERS_UPDATER) {
+      void filteredUsersUpdater(bsky, db);
+    }
+  }
 }

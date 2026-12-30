@@ -26,7 +26,7 @@ function addCursor<T>(
   }
 
   const timeStr = new Date(cursorNum).toISOString();
-  return builder.where('timestamp', '<=', timeStr);
+  return builder.where('timestamp', '<', timeStr);
 }
 
 function renderFeed(posts: Pick<Post, 'timestamp' | 'uri'>[]) {
