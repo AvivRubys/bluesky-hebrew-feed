@@ -19,6 +19,12 @@ const envSchema = z.object({
   POSTGRES_CA_CERT_FILEPATH: z.string().optional(),
   CACHE_TTL_MS: z.coerce.number().default(minutesToMilliseconds(30)),
 
+  // Spam detector
+  SPAM_DETECTOR_ENABLED: stringBooleanSchema.default(false),
+  SPAM_DETECTOR_INTERVAL_MS: z.coerce
+    .number()
+    .default(minutesToMilliseconds(5)),
+
   // API Client
   BLUESKY_API_ENDPOINT: z.string().default('https://bsky.social'),
   BLUESKY_CLIENT_LOGIN_IDENTIFIER: z.string(),

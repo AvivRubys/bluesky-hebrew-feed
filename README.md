@@ -7,6 +7,9 @@ This is a hebrew feed generator for bluesky, based on the [Feed Generator Templa
 * Create a `.env` file with a postgres connection string and your own DID, optionally [more configuration options](https://github.com/AvivRubys/bluesky-hebrew-feed/blob/main/src/config.ts#L9) if you like
 * Run the server with `yarn dev`, and it will be available on `localhost:3000` (or a different host/port if you changed that configuration)
 
+## Spam detector
+How it works and how to retrain it: [src/spam/README.md](src/spam/README.md).
+
 ## Debugging
 The feeds can be accessed through this url - `http://localhost:3000/xrpc/app.bsky.feed.getFeedSkeleton?feed=at://YOUR_DID_HERE/app.bsky.feed.generator/FEED_NAME` (replace YOUR_DID_HERE with the DID you configured in the .env file, and FEED_NAME with [one of the feed names](https://github.com/AvivRubys/bluesky-hebrew-feed/blob/321caee2b38b2e7cb53a744522d3b4d084d2c807/src/algos.ts#L124-L129))
 
